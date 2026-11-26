@@ -1,18 +1,22 @@
 <?php
 include 'koneksi.php';
-$nama_kategori = $_POST['nama_kategori'];
 
-$input = mysqli_query($koneksi, "INSERT INTO kategori VALUES('$nama_kategori')") or die(mysqli_error($koneksi));
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nama_kategori = trim($_POST['nama_kategori']);
 
-if($input){
-    echo "<script>
-        alert('Data Berhasil Disimpan');
-        window.location.href = 'kategori.html';
-    </script>";
-} else {
-    echo "<script>
-        alert('Gagal Menyimpan Data');
-        window.location.href = 'kategori.html';
-    </script>";
+    if (!empty($nama_kategori)) {
+        // Sesuaikan 'kategori' jika nama tabel di database kantin berbeda
+        $stmt = mysqli_prepare($koneksi, "INSERT INTO kategori (nama_kategori) VALUES (?)");
+        mysqli_stmt_bind_param($stmt, "s", $nama_kategori);
+
+        if (mysqli_stmt_execute($stmt)) {
+            header("Location: kategori.php?status=sukses");
+            exit;
+        } else {
+            echo "Gagal menyimpan kategori: " . mysqli_error($koneksi);
+        }
+    } else {
+        header("Location: kategori.php?status=kosong");
+        exit;
+    }
 }
-?>
