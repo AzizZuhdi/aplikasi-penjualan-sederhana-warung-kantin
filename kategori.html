@@ -116,7 +116,7 @@
                 <div class="col-md-5">
                     <div class="category-card">
                         <h2 class="card-box-title">Tambah Kategori Baru</h2>
-                        <form action="kategori.html" method="GET">
+                        <form action="tambah_ktg.php" method="POST">
                             <div class="mb-3">
                                 <label for="categoryName" class="form-label-custom">Nama Kategori:</label>
                                 <input type="text" class="form-control input-custom" id="categoryName" name="kategori"
@@ -154,37 +154,7 @@
                                     </tr>
 
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>1</td>
-                                        <td>Makanan</td>
-                                        <td>
-                                            <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal"
-                                                data-bs-target="#editKategori">
-                                                <i class="fa-solid fa-pen-to-square"></i> Edit
-                                            </button>
 
-                                            <button type="button" class="btn btn-danger btn-sm">
-                                                <i class="fa-solid fa-trash"></i> Hapus
-                                            </button>
-                                        </td>
-                                    </tr>
-
-                                    <tr>
-                                        <td>2</td>
-                                        <td>Minuman</td>
-                                        <td>
-                                            <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal"
-                                                data-bs-target="#editKategori">
-                                                <i class="fa-solid fa-pen-to-square"></i> Edit
-                                            </button>
-
-                                            <button type="button" class="btn btn-danger btn-sm">
-                                                <i class="fa-solid fa-trash"></i> Hapus
-                                            </button>
-                                        </td>
-                                    </tr>
-                                </tbody>
                             </table>
                         </div>
                     </div>
@@ -261,6 +231,7 @@
             </div>
         </div>
     </div>
+
 
     <!-- Bootstrap JS untuk membuka membuka edit-->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
