@@ -1,4 +1,5 @@
 <?php
+include 'cek_login.php';
 include 'koneksi.php';
 
 // Mengambil data dari tabel kategori (tanpa ORDER BY id_kategori)
@@ -19,7 +20,7 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
 <body>
 
     <nav class="navbar navbar-expand navbar-dark topbar">
-        <a href="dashboard.html" class="brand">
+        <a href="dashboard.php" class="brand">
             <i class="fa-solid fa-store"></i>
             Aplikasi Penjualan Sederhana Warung/Kantin
         </a>
@@ -36,14 +37,18 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
                 type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fa-solid fa-circle-user fs-4"></i>
                 <div class="text-start d-none d-sm-block">
-                    <span class="d-block fw-bold" style="font-size: 14px; line-height: 1;">Kasir/Admin</span>
-                    <span class="badge bg-info text-dark mt-1" style="font-size: 10px;">Status</span>
+                    <span class="d-block fw-bold" style="font-size: 14px; line-height: 1;">
+                        <?= ($_SESSION['role'] === 'pemilik') ? 'Pemilik' : 'Kasir/Admin'; ?>
+                    </span>
+                    <span class="badge <?= ($_SESSION['role'] === 'pemilik') ? 'bg-warning text-dark' : 'bg-info text-dark'; ?> mt-1" style="font-size: 10px;">
+                        Status
+                    </span>
                 </div>
             </button>
 
             <ul class="dropdown-menu dropdown-menu-end shadow mt-2" aria-labelledby="userDropdown">
                 <li>
-                    <a class="dropdown-item text-danger fw-bold" href="login.html">
+                    <a class="dropdown-item text-danger fw-bold" href="logout.php">
                         <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> Logout
                     </a>
                 </li>
@@ -54,7 +59,7 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
     <div class="page-layout">
         <aside class="sidebar">
             <nav class="nav flex-column" id="sidebarMenu">
-                <a class="nav-link d-flex justify-content-between align-items-center" href="dashboard.html">
+                <a class="nav-link d-flex justify-content-between align-items-center" href="dashboard.php">
                     <div><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
                     <span class="badge bg-secondary ms-2" style="font-size: 0.65em;">Kasir/Admin</span>
                 </a>
@@ -64,32 +69,34 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
                     <span class="badge bg-secondary ms-2" style="font-size: 0.65em;">Kasir/Admin</span>
                 </a>
 
-                <a class="nav-link d-flex justify-content-between align-items-center" href="produk.html">
+                <a class="nav-link d-flex justify-content-between align-items-center" href="produk.php">
                     <div><i class="fa-solid fa-layer-group"></i><span>Produk</span></div>
                     <span class="badge bg-secondary ms-2" style="font-size: 0.65em;">Kasir/Admin</span>
                 </a>
 
-                <a class="nav-link d-flex justify-content-between align-items-center" href="kasir.html">
+                <a class="nav-link d-flex justify-content-between align-items-center" href="kasir.php">
                     <div><i class="fa-solid fa-bag-shopping"></i><span>Kasir/Penjualan</span></div>
                     <span class="badge bg-secondary ms-2" style="font-size: 0.65em;">Kasir/Admin</span>
                 </a>
 
-                <a class="nav-link d-flex justify-content-between align-items-center" href="riwayat.html">
+                <a class="nav-link d-flex justify-content-between align-items-center" href="riwayat.php">
                     <div><i class="fa-regular fa-clock"></i><span>Riwayat</span></div>
                     <span class="badge bg-secondary ms-2" style="font-size: 0.65em;">Kasir/Admin</span>
                 </a>
 
-                <a class="nav-link d-flex justify-content-between align-items-center" href="laporan.html">
+                <a class="nav-link d-flex justify-content-between align-items-center" href="laporan.php">
                     <div><i class="fa-solid fa-book"></i><span>Laporan</span></div>
                     <span class="badge bg-secondary ms-2" style="font-size: 0.65em;">Kasir/Admin</span>
                 </a>
 
-                <a class="nav-link menu-pemilik d-flex justify-content-between align-items-center" href="rekap.html">
-                    <div><i class="fa-solid fa-chart-pie"></i><span>Rekap Penjualan</span></div>
-                    <span class="badge bg-primary ms-2" style="font-size: 0.65em;">Pemilik</span>
-                </a>
+                <?php if ($_SESSION['role'] === 'pemilik'): ?>
+                    <a class="nav-link menu-pemilik d-flex justify-content-between align-items-center" href="rekap.php">
+                        <div><i class="fa-solid fa-chart-pie"></i><span>Rekap Penjualan</span></div>
+                        <span class="badge bg-primary ms-2" style="font-size: 0.65em;">Pemilik</span>
+                    </a>
+                <?php endif; ?>
 
-                <a class="nav-link mt-4" href="login.html">
+                <a class="nav-link mt-4" href="logout.php">
                     <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span>
                 </a>
             </nav>
