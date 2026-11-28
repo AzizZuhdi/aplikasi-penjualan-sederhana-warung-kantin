@@ -1,5 +1,40 @@
 <?php
 include 'cek_login.php';
+include 'koneksi.php';
+
+date_default_timezone_set('Asia/Jakarta');
+
+// 1. Ambil Omzet & Jumlah Transaksi hari ini (aman meskipun tabel transaksi belum ada)
+$omzet_hari_ini   = 0;
+$jumlah_transaksi = 0;
+
+try {
+    $cek_tabel = mysqli_query($koneksi, "SHOW TABLES LIKE 'transaksi'");
+    if ($cek_tabel && mysqli_num_rows($cek_tabel) > 0) {
+        $q_trx = mysqli_query(
+            $koneksi,
+            "SELECT COUNT(*) AS jml, COALESCE(SUM(total_harga), 0) AS omzet 
+             FROM transaksi 
+             WHERE DATE(tanggal) = CURDATE()"
+        );
+        if ($q_trx && $data_trx = mysqli_fetch_assoc($q_trx)) {
+            $jumlah_transaksi = (int) $data_trx['jml'];
+            $omzet_hari_ini   = (int) $data_trx['omzet'];
+        }
+    }
+} catch (Throwable $e) {
+    $omzet_hari_ini   = 0;
+    $jumlah_transaksi = 0;
+}
+
+// 2. Ambil daftar produk dengan stok rendah (stok <= 5)
+$q_stok_rendah = mysqli_query(
+    $koneksi,
+    "SELECT kode_produk, nama_produk, stok 
+     FROM produk 
+     WHERE stok <= 5 
+     ORDER BY stok ASC, nama_produk ASC"
+);
 ?>
 <!doctype html>
 <html lang="id">
@@ -24,11 +59,12 @@ include 'cek_login.php';
         <i class="fa-solid fa-store"></i>
         Aplikasi Penjualan Sederhana Warung/Kantin
       </a>
-      <form class="search-form" id="searchForm">
+      <form class="search-form" id="searchForm" action="produk.php" method="GET">
         <input
           type="search"
           class="form-control"
           id="searchInput"
+          name="q"
           placeholder="Cari transaksi, produk, atau lainnya"
           aria-label="Cari produk"
         />
@@ -174,7 +210,9 @@ include 'cek_login.php';
           <div class="summary-card sales-card">
             <div>
               <p class="summary-label">Omzet hari ini</p>
-              <h2 class="summary-value" id="totalOmzet">Rp. 75.000</h2>
+              <h2 class="summary-value" id="totalOmzet">
+                Rp. <?= number_format($omzet_hari_ini, 0, ',', '.'); ?>
+              </h2>
             </div>
 
             <i class="fa-solid fa-box summary-icon"></i>
@@ -183,7 +221,9 @@ include 'cek_login.php';
           <div class="summary-card transaction-card">
             <div>
               <p class="summary-label">Jumlah Transaksi</p>
-              <h2 class="summary-value" id="totalTransaksi">2 Transaksi</h2>
+              <h2 class="summary-value" id="totalTransaksi">
+                <?= $jumlah_transaksi; ?> Transaksi
+              </h2>
             </div>
 
             <i class="fa-solid fa-cart-shopping summary-icon"></i>
@@ -209,24 +249,25 @@ include 'cek_login.php';
                   </tr>
                 </thead>
                 <tbody id="productTable">
-                  <tr>
-                    <td>1</td>
-                    <td>MNM-10</td>
-                    <td>Es teh manis</td>
-                    <td>2</td>
-                  </tr>
-                  <tr>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                  </tr>
+                  <?php if ($q_stok_rendah && mysqli_num_rows($q_stok_rendah) > 0): ?>
+                    <?php
+                    $no = 1;
+                    while ($row = mysqli_fetch_assoc($q_stok_rendah)):
+                    ?>
+                      <tr>
+                        <td><?= $no++; ?></td>
+                        <td><?= htmlspecialchars($row['kode_produk']); ?></td>
+                        <td><?= htmlspecialchars($row['nama_produk']); ?></td>
+                        <td class="fw-bold text-danger"><?= (int) $row['stok']; ?></td>
+                      </tr>
+                    <?php endwhile; ?>
+                  <?php else: ?>
+                    <tr>
+                      <td colspan="4" class="text-center text-muted py-3">
+                        Semua stok produk aman (lebih dari 5).
+                      </td>
+                    </tr>
+                  <?php endif; ?>
                 </tbody>
               </table>
             </div>
