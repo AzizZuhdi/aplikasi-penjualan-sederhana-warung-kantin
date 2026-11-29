@@ -541,6 +541,18 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
             title: 'Peringatan!',
             text: 'Semua kolom wajib diisi.'
           });
+        <?php elseif ($_GET['status'] === 'kode_ada'): ?>
+          Swal.fire({
+            icon: 'error',
+            title: 'Kode Produk Sudah Ada!',
+            text: 'Gunakan kode produk lain yang belum terdaftar.'
+          });
+        <?php elseif ($_GET['status'] === 'nama_ada'): ?>
+          Swal.fire({
+            icon: 'error',
+            title: 'Nama Produk Sudah Ada!',
+            text: 'Produk dengan nama tersebut sudah terdaftar. Gunakan menu Edit untuk mengubah stoknya.'
+          });
         <?php endif; ?>
 
         window.history.replaceState(null, null, window.location.pathname);
