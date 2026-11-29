@@ -1,6 +1,172 @@
 <?php
 include 'cek_login.php';
-?>
+include 'koneksi.php';
+
+// Menyiapkan keranjang
+if (!isset($_SESSION['keranjang'])) {
+    $_SESSION['keranjang'] = [];
+}
+
+$pesan = "";
+// Proses batal / kosongkan keranjang
+if (isset($_POST['batal'])) {
+    $_SESSION['keranjang'] = [];
+    header("Location: kasir.php");
+    exit;
+}
+
+// Proses tambah produk
+if (isset($_POST['tambah'])) {
+
+    $nama = $_POST['produk'];
+    $qty = (int) $_POST['qty'];
+
+    $stmt = mysqli_prepare($koneksi, "SELECT * FROM produk WHERE nama_produk = ?");
+    mysqli_stmt_bind_param($stmt, "s", $nama);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $produk = mysqli_fetch_assoc($hasil);
+
+    if ($produk) {
+
+        $kode = $produk['kode_produk'];
+
+        // Hitung jumlah yang sudah ada di keranjang
+        $qtyKeranjang = isset($_SESSION['keranjang'][$kode])
+            ? $_SESSION['keranjang'][$kode]['qty']
+            : 0;
+
+        if ($qty <= 0) {
+            $pesan = "Jumlah tidak valid.";
+        } elseif (($qtyKeranjang + $qty) > $produk['stok']) {
+            $pesan = "Stok tidak mencukupi.";
+        } else {
+
+            if (isset($_SESSION['keranjang'][$kode])) {
+                $_SESSION['keranjang'][$kode]['qty'] += $qty;
+            } else {
+                $_SESSION['keranjang'][$kode] = [
+                    'kode' => $produk['kode_produk'],
+                    'nama' => $produk['nama_produk'],
+                    'harga' => $produk['harga'],
+                    'qty' => $qty
+                ];
+            }
+
+            $pesan = "Produk berhasil ditambahkan.";
+        }
+
+    } else {
+        $pesan = "Produk tidak ditemukan.";
+    }
+}
+
+// Proses simpan transaksi
+if (isset($_POST['simpan'])) {
+
+    $total = 0;
+
+    foreach ($_SESSION['keranjang'] as $item) {
+        $total += $item['harga'] * $item['qty'];
+    }
+
+    $bayar = (int) $_POST['bayar'];
+
+    if (empty($_SESSION['keranjang'])) {
+        $pesan = "Keranjang masih kosong.";
+
+    } elseif ($bayar < $total) {
+        $pesan = "Uang pembayaran kurang.";
+
+    } else {
+
+        mysqli_begin_transaction($koneksi);
+
+        try {
+
+            // Simpan transaksi utama
+            $stmt = mysqli_prepare(
+                $koneksi,
+                "INSERT INTO transaksi (total) VALUES (?)"
+            );
+
+            mysqli_stmt_bind_param($stmt, "d", $total);
+            mysqli_stmt_execute($stmt);
+
+            $id_transaksi = mysqli_insert_id($koneksi);
+
+            // Simpan detail dan kurangi stok
+            foreach ($_SESSION['keranjang'] as $item) {
+
+                $kode = $item['kode_produk'];
+                $nama = $item['nama'];
+                $harga = $item['harga'];
+                $qty = $item['qty'];
+                $subtotal = $harga * $qty;
+
+                // Kurangi stok jika stok mencukupi
+                $stmtStok = mysqli_prepare(
+                    $koneksi,
+                    "UPDATE produk SET stok = stok - ?
+                     WHERE kode_produk = ? AND stok >= ?"
+                );
+
+                mysqli_stmt_bind_param(
+                    $stmtStok,
+                    "isi",
+                    $qty,
+                    $kode,
+                    $qty
+                );
+
+                mysqli_stmt_execute($stmtStok);
+
+                if (mysqli_stmt_affected_rows($stmtStok) != 1) {
+                    throw new Exception("Stok produk tidak mencukupi.");
+                }
+
+                // Simpan detail produk
+                $stmtDetail = mysqli_prepare(
+                    $koneksi,
+                    "INSERT INTO detail_transaksi
+                    (id_transaksi, kode_produk, nama_produk,
+                    harga, qty, subtotal)
+                    VALUES (?, ?, ?, ?, ?, ?)"
+                );
+
+                mysqli_stmt_bind_param(
+                    $stmtDetail,
+                    "issdid",
+                    $id_transaksi,
+                    $kode,
+                    $nama,
+                    $harga,
+                    $qty,
+                    $subtotal
+                );
+
+                mysqli_stmt_execute($stmtDetail);
+            }
+
+            mysqli_commit($koneksi);
+
+            // Kosongkan keranjang
+            $_SESSION['keranjang'] = [];
+
+            $pesan = "Transaksi berhasil disimpan. Kembalian: Rp "
+                . number_format($bayar - $total, 0, ',', '.');
+
+        } catch (Exception $e) {
+
+            mysqli_rollback($koneksi);
+            $pesan = "Transaksi gagal: " . $e->getMessage();
+        }
+    }
+}
+
+// Ambil data produk
+$queryProduk = mysqli_query($koneksi, "SELECT * FROM produk");
 <!doctype html>
 <html lang="id">
   <head>
@@ -169,7 +335,11 @@ include 'cek_login.php';
       <main class="main-content">
         <h1 class="page-title">Kasir / Penjualan</h1>
         <p class="breadcrumb-text">Menu &gt; Kasir / Penjualan</p>
-
+            <?php if (!empty($pesan)): ?>
+    <div class="alert alert-info">
+        <?= htmlspecialchars($pesan); ?>
+    </div>
+<?php endif; ?>
         <div class="cashier-panel">
           <div class="row g-4">
             <div class="col-lg-5">
@@ -179,26 +349,32 @@ include 'cek_login.php';
                   &amp; Input produk
                 </h3>
 
-                <form action="kasir.php" method="GET">
+                <form action="kasir.php" method="POST">
                   <div class="input-card">
                     <h4>Tambah ke keranjang</h4>
 
-                    <label class="form-label" for="productSearch"
-                      >Cari produk</label
-                    >
-                    <input
-                      type="search"
-                      class="form-control"
-                      name="produk"
-                      list="productOptions"
-                      placeholder="Cari nama atau kode produk..."
-                      required
-                    />
 
-                    <datalist id="productOptions">
-                      <option value="Mie Goreng Spesial"></option>
-                      <option value="Es Teh Manis"></option>
-                    </datalist>
+                   <label class="form-label" for="productSearch">
+  Cari produk
+</label>
+
+<input
+  type="search"
+  class="form-control"
+  name="produk"
+  id="productSearch"
+  list="productOptions"
+  placeholder="Cari nama produk..."
+  required
+/>
+
+<datalist id="productOptions">
+  <?php while ($p = mysqli_fetch_assoc($queryProduk)): ?>
+    <option
+      value="<?= htmlspecialchars($p['nama_produk']); ?>"
+    ></option>
+  <?php endwhile; ?>
+</datalist>
 
                     <label class="form-label mt-3" for="quantity"
                       >Jumlah (qty)</label
@@ -208,6 +384,7 @@ include 'cek_login.php';
                         type="number"
                         class="form-control quantity-input"
                         name="qty"
+                        id="quantity"
                         min="1"
                         value="1"
                         required
@@ -217,7 +394,7 @@ include 'cek_login.php';
 
                   <div class="subtotal-text">Subtotal: <span>Rp. 0</span></div>
 
-                  <button type="submit" class="add-cart-button">
+                  <button type="submit" name="tambah" class="add-cart-button">
                     <i class="fa-solid fa-plus me-2"></i> Tambah ke keranjang
                   </button>
                 </form>
@@ -227,7 +404,8 @@ include 'cek_login.php';
             <div class="col-lg-7">
               <div class="cart-panel">
                 <h2 class="cart-title">
-                  Keranjang Belanja (<span>0</span> Item)
+                 Keranjang Belanja (
+                <span><?= count($_SESSION['keranjang']); ?></span> Item)
                 </h2>
 
                 <div class="table-responsive">
@@ -243,45 +421,77 @@ include 'cek_login.php';
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                          Keranjang masih kosong
-                        </td>
-                      </tr>
-                    </tbody>
+    <?php
+    $no = 1;
+    $total = 0;
+    ?>
+
+    <?php if (!empty($_SESSION['keranjang'])): ?>
+        <?php foreach ($_SESSION['keranjang'] as $item): ?>
+            <?php
+            $subtotal = $item['harga'] * $item['qty'];
+            $total += $subtotal;
+            ?>
+
+            <tr>
+                <td><?= $no++; ?></td>
+                <td><?= htmlspecialchars($item['nama']); ?></td>
+                <td>Rp <?= number_format($item['harga'], 0, ',', '.'); ?></td>
+                <td><?= $item['qty']; ?></td>
+                <td>Rp <?= number_format($subtotal, 0, ',', '.'); ?></td>
+                <td>-</td>
+            </tr>
+
+        <?php endforeach; ?>
+    <?php else: ?>
+        <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+                Keranjang masih kosong
+            </td>
+        </tr>
+    <?php endif; ?>
+</tbody>
                   </table>
                 </div>
 
                 <div class="cart-summary">
-                  Total Belanja<br />
-                  Total: <span>Rp. 0</span>
-                </div>
+    Total Belanja<br />
+    Total:
+    <span id="totalBelanja" data-total="<?= $total; ?>">
+        Rp. <?= number_format($total, 0, ',', '.'); ?>
+    </span>
+</div>
 
-                <form action="kasir.php" method="GET">
+                <form action="kasir.php" method="POST" id=formTambah>
                   <div class="payment-row">
-                    <label for="payment">Bayar (Rp):</label>
-                    <input
-                      type="number"
-                      class="form-control"
-                      name="bayar"
-                      min="0"
-                      placeholder="Masukkan bayar"
-                      required
-                    />
-                  </div>
+    <label for="payment">Bayar (Rp):</label>
+    <input
+      type="number"
+      class="form-control"
+      name="bayar"
+      id="payment"
+      min="0"
+      placeholder="Masukkan bayar"
+      required
+    />
+</div>
+
+<div class="mt-2 text-end">
+    Kembalian: <strong id="change">Rp. 0</strong>
+</div>
 
                   <div class="mt-2 text-end">
                     Kembalian: <strong>Rp. 0</strong>
                   </div>
 
                   <div class="cart-actions">
-                    <button type="reset" class="btn btn-secondary">
-                      Batal
+                    <button type="submit" name="batal" class="btn btn-secondary">
+                     Batal
                     </button>
-                    <button type="submit" class="btn btn-primary">
-                      <i class="fa-solid fa-floppy-disk me-1"></i> Simpan
-                      transaksi
-                    </button>
+                    <button type="submit" name="simpan" class="btn btn-primary">
+    <i class="fa-solid fa-floppy-disk me-1"></i> Simpan
+    transaksi
+</button>
                   </div>
                 </form>
               </div>
