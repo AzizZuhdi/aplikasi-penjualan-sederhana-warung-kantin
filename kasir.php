@@ -211,12 +211,12 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
 }
 ?>
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kasir / Penjualan</title>
+    <title>Riwayat Transaksi - Aplikasi Kantin</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -231,16 +231,41 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
         Aplikasi Penjualan Sederhana Warung/Kantin
     </a>
 
-    <div class="admin-dropdown dropdown ms-auto">
-        <button class="btn btn-link text-white dropdown-toggle"
-            type="button" data-bs-toggle="dropdown">
+    <form class="search-form" action="#" method="GET">
+        <input type="search" class="form-control"
+               name="q"
+               placeholder="Cari transaksi, produk, atau lainnya">
+        <button type="submit" class="btn">
+            <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+    </form>
+
+    <div class="admin-dropdown dropdown">
+        <button class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
+                type="button"
+                id="userDropdown"
+                data-bs-toggle="dropdown"
+                aria-expanded="false">
+
             <i class="fa-solid fa-circle-user fs-4"></i>
-            <?= ($_SESSION['role'] === 'pemilik') ? 'Pemilik' : 'Kasir/Admin'; ?>
+
+            <div class="text-start d-none d-sm-block">
+                <span class="d-block fw-bold" style="font-size:14px;line-height:1">
+                    <?= ($_SESSION['role'] === 'pemilik') ? 'Pemilik' : 'Kasir/Admin'; ?>
+                </span>
+
+                <span class="badge <?= ($_SESSION['role'] === 'pemilik') ? 'bg-warning text-dark' : 'bg-info text-dark'; ?> mt-1"
+                      style="font-size:10px">
+                    Status
+                </span>
+            </div>
         </button>
 
-        <ul class="dropdown-menu dropdown-menu-end">
+        <ul class="dropdown-menu dropdown-menu-end shadow mt-2"
+            aria-labelledby="userDropdown">
             <li>
-                <a class="dropdown-item text-danger" href="logout.php">
+                <a class="dropdown-item text-danger fw-bold" href="logout.php">
+                    <i class="fa-solid fa-arrow-right-from-bracket me-2"></i>
                     Logout
                 </a>
             </li>
@@ -253,40 +278,56 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
     <aside class="sidebar">
         <nav class="nav flex-column" id="sidebarMenu">
 
-            <a class="nav-link" href="dashboard.php">
-                <i class="fa-solid fa-house"></i>
-                <span>Dashboard</span>
+            <a class="nav-link d-flex justify-content-between align-items-center"
+               href="dashboard.php">
+                <div><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link" href="kategori.php">
-                <i class="fa-solid fa-tags"></i>
-                <span>Kategori</span>
+            <a class="nav-link d-flex justify-content-between align-items-center"
+               href="kategori.php">
+                <div><i class="fa-solid fa-tags"></i><span>Kategori</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link" href="produk.php">
-                <i class="fa-solid fa-layer-group"></i>
-                <span>Produk</span>
+            <a class="nav-link d-flex justify-content-between align-items-center"
+               href="produk.php">
+                <div><i class="fa-solid fa-layer-group"></i><span>Produk</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link active" href="kasir.php">
-                <i class="fa-solid fa-bag-shopping"></i>
-                <span>Kasir/Penjualan</span>
+            <a class="nav-link d-flex justify-content-between align-items-center"
+               href="kasir.php">
+                <div>
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span>Kasir/Penjualan</span>
+                </div>
+                <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link" href="riwayat.php">
-                <i class="fa-regular fa-clock"></i>
-                <span>Riwayat</span>
+            <a class="nav-link active d-flex justify-content-between align-items-center"
+               href="riwayat.php">
+                <div>
+                    <i class="fa-regular fa-clock"></i>
+                    <span>Riwayat</span>
+                </div>
+                <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link" href="laporan.php">
-                <i class="fa-solid fa-book"></i>
-                <span>Laporan</span>
+            <a class="nav-link d-flex justify-content-between align-items-center"
+               href="laporan.php">
+                <div><i class="fa-solid fa-book"></i><span>Laporan</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
             <?php if ($_SESSION['role'] === 'pemilik'): ?>
-            <a class="nav-link menu-pemilik" href="rekap.php">
-                <i class="fa-solid fa-chart-pie"></i>
-                <span>Rekap Penjualan</span>
+            <a class="nav-link menu-pemilik d-flex justify-content-between align-items-center"
+               href="rekap.php">
+                <div>
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Rekap Penjualan</span>
+                </div>
+                <span class="badge bg-primary ms-2" style="font-size:.65em">Pemilik</span>
             </a>
             <?php endif; ?>
 
@@ -402,6 +443,7 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                                         <th>Harga</th>
                                         <th>Qty</th>
                                         <th>Subtotal</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
 
@@ -437,6 +479,43 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                                             <td>
                                                 Rp <?= number_format($subtotal, 0, ',', '.'); ?>
                                             </td>
+
+                                            <!-- TOMBOL AKSI -->
+                                            <td>
+
+                                                <!-- TOMBOL EDIT -->
+                                                <button type="button"
+                                                    class="btn btn-warning btn-sm"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalEdit"
+                                                    data-kode="<?= htmlspecialchars($item['kode']); ?>"
+                                                    data-nama="<?= htmlspecialchars($item['nama']); ?>"
+                                                    data-qty="<?= $item['qty']; ?>">
+
+                                                    <i class="fa-solid fa-pen"></i>
+                                                    Edit
+                                                </button>
+
+                                                <!-- TOMBOL HAPUS -->
+                                                <form action="hapus_keranjang.php"
+                                                    method="POST"
+                                                    style="display:inline;"
+                                                    onsubmit="return confirm('Yakin ingin menghapus produk ini dari keranjang?');">
+
+                                                    <input type="hidden"
+                                                        name="kode"
+                                                        value="<?= htmlspecialchars($item['kode']); ?>">
+
+                                                    <button type="submit"
+                                                        class="btn btn-danger btn-sm">
+
+                                                        <i class="fa-solid fa-trash"></i>
+                                                        Hapus
+                                                    </button>
+
+                                                </form>
+
+                                            </td>
                                         </tr>
 
                                     <?php endforeach; ?>
@@ -444,7 +523,7 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                                 <?php else: ?>
 
                                     <tr>
-                                        <td colspan="5" class="text-center py-4">
+                                        <td colspan="6" class="text-center py-4">
                                             Keranjang masih kosong
                                         </td>
                                     </tr>
@@ -518,6 +597,76 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
 
 </div>
 
+<!-- MODAL EDIT QTY -->
+<div class="modal fade" id="modalEdit" tabindex="-1">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-pen"></i>
+                    Edit Jumlah Produk
+                </h5>
+
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="edit_keranjang.php" method="POST">
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="kode" id="editKode">
+
+                    <div class="mb-3">
+                        <label class="form-label">Nama Produk</label>
+
+                        <input type="text"
+                            class="form-control"
+                            id="editNama"
+                            readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Jumlah (Qty)</label>
+
+                        <input type="number"
+                            name="qty"
+                            id="editQty"
+                            class="form-control"
+                            min="1"
+                            required>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                        Batal
+                    </button>
+
+                    <button type="submit"
+                        name="simpan"
+                        class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Simpan Perubahan
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
 <script>
 const hargaProduk = <?= json_encode($daftarHarga); ?>;
 
@@ -561,6 +710,25 @@ payment.addEventListener("input", hitungKembalian);
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- MENGISI DATA KE MODAL EDIT -->
+<script>
+const modalEdit = document.getElementById('modalEdit');
+
+modalEdit.addEventListener('show.bs.modal', function (event) {
+
+    const tombol = event.relatedTarget;
+
+    const kode = tombol.getAttribute('data-kode');
+    const nama = tombol.getAttribute('data-nama');
+    const qty = tombol.getAttribute('data-qty');
+
+    document.getElementById('editKode').value = kode;
+    document.getElementById('editNama').value = nama;
+    document.getElementById('editQty').value = qty;
+
+});
+</script>
 
 </body>
 </html>
