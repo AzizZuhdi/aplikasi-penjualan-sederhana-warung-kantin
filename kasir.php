@@ -296,7 +296,7 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                 <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link d-flex justify-content-between align-items-center"
+            <a class="nav-link active d-flex justify-content-between align-items-center"
                href="kasir.php">
                 <div>
                     <i class="fa-solid fa-bag-shopping"></i>
@@ -305,7 +305,7 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                 <span class="badge bg-secondary ms-2" style="font-size:.65em">Kasir/Admin</span>
             </a>
 
-            <a class="nav-link active d-flex justify-content-between align-items-center"
+            <a class="nav-link d-flex justify-content-between align-items-center"
                href="riwayat.php">
                 <div>
                     <i class="fa-regular fa-clock"></i>
