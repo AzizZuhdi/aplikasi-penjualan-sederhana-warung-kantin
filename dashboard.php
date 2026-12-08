@@ -192,11 +192,6 @@ $q_stok_rendah = mysqli_query(
             >
           </a>
           <?php endif; ?>
-
-          <a class="nav-link mt-4" href="logout.php">
-            <i class="fa-solid fa-arrow-right-from-bracket"></i
-            ><span>Logout</span>
-          </a>
         </nav>
       </aside>
 
