@@ -2,7 +2,6 @@
 include 'cek_login.php';
 include 'koneksi.php';
 
-// Mengambil pencarian dan filter tanggal
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $date = isset($_GET['date']) ? $_GET['date'] : 'all';
 
@@ -21,7 +20,6 @@ if ($search != '') {
     )";
 }
 
-// Filter tanggal
 if ($date == 'today') {
     $where[] = "DATE(t.tanggal) = CURDATE()";
 } elseif ($date == 'week') {
@@ -31,14 +29,13 @@ if ($date == 'today') {
                 AND YEAR(t.tanggal) = YEAR(CURDATE())";
 }
 
-// Query transaksi
-$sql = "SELECT * FROM transaksi";
+$sql = "SELECT * FROM transaksi t";
 
 if (count($where) > 0) {
     $sql .= " WHERE " . implode(" AND ", $where);
 }
 
-$sql .= " ORDER BY tanggal DESC";
+$sql .= " ORDER BY t.tanggal DESC";
 
 $hasilTransaksi = mysqli_query($koneksi, $sql);
 ?>
@@ -163,11 +160,6 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
             </a>
             <?php endif; ?>
 
-            <a class="nav-link mt-4" href="logout.php">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                <span>Logout</span>
-            </a>
-
         </nav>
     </aside>
 
@@ -226,8 +218,6 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
                 </div>
 
             </div>
-
-            <!-- TABEL RIWAYAT TRANSAKSI -->
 
             <div class="table-responsive mt-3">
 
@@ -307,9 +297,6 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
     </main>
 
 </div>
-
-
-<!-- MODAL DETAIL TRANSAKSI -->
 
 <?php
 mysqli_data_seek($hasilTransaksi, 0);
@@ -438,7 +425,6 @@ while ($trx = mysqli_fetch_assoc($hasilTransaksi)):
 </div>
 
 <?php endwhile; ?>
-
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
