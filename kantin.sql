@@ -1,9 +1,9 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.0
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: localhost:3306
--- Generation Time: Nov 29, 2026 at 06:49 AM
+-- Host: localhost
+-- Generation Time: Dec 15, 2026 at 03:16 PM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -37,15 +37,6 @@ CREATE TABLE `detail_transaksi` (
   `subtotal` decimal(10,2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Dumping data for table `detail_transaksi`
---
-
-INSERT INTO `detail_transaksi` (`id_detail`, `id_transaksi`, `kode_produk`, `nama_produk`, `harga`, `qty`, `subtotal`) VALUES
-(1, 1, 'MKN-01', 'Nasi Goreng Ijo', '20000.00', 3, '60000.00'),
-(2, 1, 'MKN-02', 'Ayam penyet', '18000.00', 2, '36000.00'),
-(3, 2, 'MKN-01', 'Nasi Goreng Ijo', '20000.00', 1, '20000.00');
-
 -- --------------------------------------------------------
 
 --
@@ -55,15 +46,6 @@ INSERT INTO `detail_transaksi` (`id_detail`, `id_transaksi`, `kode_produk`, `nam
 CREATE TABLE `kategori` (
   `nama_kategori` varchar(30) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
---
--- Dumping data for table `kategori`
---
-
-INSERT INTO `kategori` (`nama_kategori`) VALUES
-('barang'),
-('minuman'),
-('Makanan Utama');
 
 -- --------------------------------------------------------
 
@@ -80,14 +62,6 @@ CREATE TABLE `produk` (
   `stok` int NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Dumping data for table `produk`
---
-
-INSERT INTO `produk` (`id_produk`, `kode_produk`, `nama_produk`, `kategori`, `harga`, `stok`) VALUES
-(2, 'MKN-01', 'Nasi Goreng Ijo', 'Makanan Utama', 20000, 6),
-(4, 'MKN-02', 'Ayam penyet', 'Makanan Utama', 18000, 3);
-
 -- --------------------------------------------------------
 
 --
@@ -99,14 +73,6 @@ CREATE TABLE `transaksi` (
   `tanggal` datetime DEFAULT CURRENT_TIMESTAMP,
   `total` decimal(10,2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
---
--- Dumping data for table `transaksi`
---
-
-INSERT INTO `transaksi` (`id_transaksi`, `tanggal`, `total`) VALUES
-(1, '2026-11-28 22:43:29', '96000.00'),
-(2, '2026-11-28 22:44:14', '20000.00');
 
 -- --------------------------------------------------------
 
@@ -167,19 +133,19 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `detail_transaksi`
 --
 ALTER TABLE `detail_transaksi`
-  MODIFY `id_detail` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_detail` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `produk`
 --
 ALTER TABLE `produk`
-  MODIFY `id_produk` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id_produk` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `transaksi`
 --
 ALTER TABLE `transaksi`
-  MODIFY `id_transaksi` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_transaksi` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `users`

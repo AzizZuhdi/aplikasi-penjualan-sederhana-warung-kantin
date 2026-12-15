@@ -11,7 +11,7 @@ $queryKategori = mysqli_query($koneksi, "SELECT * FROM kategori ORDER BY nama_ka
 
 $startDate = isset($_GET['startDate']) ? $_GET['startDate'] : '';
 $endDate   = isset($_GET['endDate']) ? $_GET['endDate'] : '';
-$kategori  = isset($_GET['kategori']) ? $_GET['kategori'] : '';
+$kategori  = isset($_GET['kategori']) ? trim($_GET['kategori']) : '';
 
 $where = ["1=1"];
 if (!empty($startDate)) {
@@ -24,7 +24,7 @@ if (!empty($endDate)) {
 }
 if (!empty($kategori)) {
     $kat_safe = mysqli_real_escape_string($koneksi, $kategori);
-    $where[] = "p.kategori = '$kat_safe'";
+    $where[] = "LOWER(TRIM(p.kategori)) = LOWER(TRIM('$kat_safe'))";
 }
 $whereSQL = implode(" AND ", $where);
 
@@ -36,7 +36,7 @@ $sqlTabel = "
         SUM(dt.subtotal) AS total_pendapatan
     FROM detail_transaksi dt
     JOIN transaksi t ON dt.id_transaksi = t.id_transaksi
-    LEFT JOIN produk p ON dt.kode_produk = p.kode_produk
+    LEFT JOIN produk p ON LOWER(TRIM(dt.kode_produk)) = LOWER(TRIM(p.kode_produk))
     WHERE $whereSQL
     GROUP BY DATE(t.tanggal), dt.kode_produk, dt.nama_produk
     ORDER BY tanggal DESC, total_jumlah DESC
@@ -61,7 +61,7 @@ $sqlGrafik = "
         SUM(dt.qty) AS total_terjual
     FROM detail_transaksi dt
     JOIN transaksi t ON dt.id_transaksi = t.id_transaksi
-    LEFT JOIN produk p ON dt.kode_produk = p.kode_produk
+    LEFT JOIN produk p ON LOWER(TRIM(dt.kode_produk)) = LOWER(TRIM(p.kode_produk))
     WHERE $whereSQL
     GROUP BY dt.kode_produk, dt.nama_produk
     ORDER BY total_terjual DESC
@@ -105,20 +105,8 @@ if ($resultGrafik) {
         <i class="fa-solid fa-store"></i>
         Aplikasi Penjualan Sederhana Warung/Kantin
       </a>
-      <form class="search-form" id="searchForm">
-        <input
-          type="search"
-          class="form-control"
-          id="searchInput"
-          placeholder="Cari transaksi, produk, atau lainnya"
-          aria-label="Cari produk"
-        />
-        <button type="submit" class="btn">
-          <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-      </form>
 
-      <div class="admin-dropdown dropdown">
+      <div class="admin-dropdown dropdown ms-auto">
         <button
           class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
           type="button"
@@ -189,7 +177,6 @@ if ($resultGrafik) {
             <span class="badge bg-primary ms-2" style="font-size: 0.65em">Pemilik</span>
           </a>
           <?php endif; ?>
-
         </nav>
       </aside>
 
@@ -242,7 +229,7 @@ if ($resultGrafik) {
                     <?php while ($kat = mysqli_fetch_assoc($queryKategori)): ?>
                       <option 
                         value="<?= htmlspecialchars($kat['nama_kategori']); ?>"
-                        <?= ($kategori === $kat['nama_kategori']) ? 'selected' : ''; ?>
+                        <?= (strcasecmp($kategori, trim($kat['nama_kategori'])) === 0) ? 'selected' : ''; ?>
                       >
                         <?= htmlspecialchars($kat['nama_kategori']); ?>
                       </option>
@@ -270,8 +257,15 @@ if ($resultGrafik) {
         </div>
 
         <div class="card shadow-sm border-0">
-          <div class="card-header bg-white fw-bold">
-            Daftar Semua Produk Terjual
+          <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-bold">Daftar Semua Produk Terjual</span>
+            <input
+              type="search"
+              id="rekapSearchInput"
+              class="form-control form-control-sm"
+              style="max-width: 260px"
+              placeholder="Cari produk atau tanggal..."
+            />
           </div>
           <div class="card-body p-0">
             <div class="table-responsive">
@@ -376,6 +370,7 @@ if ($resultGrafik) {
         } else {
           dataPenjualan.forEach((item, index) => {
             const row = document.createElement("tr");
+            row.className = "rekap-row";
             row.innerHTML = `
               <td class="text-center">${index + 1}</td>
               <td>${item.tanggal}</td>
@@ -384,6 +379,19 @@ if ($resultGrafik) {
               <td class="fw-bold text-success">${formatRupiah(item.total)}</td>
             `;
             rekapTableBody.appendChild(row);
+          });
+        }
+
+        const rekapSearchInput = document.getElementById("rekapSearchInput");
+        if (rekapSearchInput) {
+          rekapSearchInput.addEventListener("input", function () {
+            const keyword = this.value.toLowerCase();
+            const rows = document.querySelectorAll("#rekapTableBody tr.rekap-row");
+            rows.forEach((row) => {
+              const tanggal = row.cells[1].textContent.toLowerCase();
+              const nama = row.cells[2].textContent.toLowerCase();
+              row.style.display = (tanggal.includes(keyword) || nama.includes(keyword)) ? "" : "none";
+            });
           });
         }
 

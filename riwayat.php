@@ -11,7 +11,8 @@ if ($search != '') {
     $cari = mysqli_real_escape_string($koneksi, $search);
 
     $where[] = "(
-        CAST(t.id_transaksi AS CHAR) LIKE '%$cari%'
+        CONCAT('TRX-', t.id_transaksi) LIKE '%$cari%'
+        OR CAST(t.id_transaksi AS CHAR) LIKE '%$cari%'
         OR EXISTS (
             SELECT 1 FROM detail_transaksi d
             WHERE d.id_transaksi = t.id_transaksi
@@ -27,6 +28,9 @@ if ($date == 'today') {
 } elseif ($date == 'month') {
     $where[] = "MONTH(t.tanggal) = MONTH(CURDATE())
                 AND YEAR(t.tanggal) = YEAR(CURDATE())";
+} elseif ($date == 'last_month') {
+    $where[] = "MONTH(t.tanggal) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH))
+                AND YEAR(t.tanggal) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH))";
 }
 
 $sql = "SELECT * FROM transaksi t";
@@ -60,16 +64,7 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
         Aplikasi Penjualan Sederhana Warung/Kantin
     </a>
 
-    <form class="search-form" action="#" method="GET">
-        <input type="search" class="form-control"
-               name="q"
-               placeholder="Cari transaksi, produk, atau lainnya">
-        <button type="submit" class="btn">
-            <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-    </form>
-
-    <div class="admin-dropdown dropdown">
+    <div class="admin-dropdown dropdown ms-auto">
         <button class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
                 type="button"
                 id="userDropdown"
@@ -172,11 +167,11 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
 
             <div class="row align-items-center g-3">
 
-                <div class="col-lg-5">
+                <div class="col-lg-4">
                     <h2 class="panel-heading">Daftar Transaksi</h2>
                 </div>
 
-                <div class="col-lg-7">
+                <div class="col-lg-8">
                     <form action="riwayat.php"
                           method="GET"
                           class="d-flex flex-wrap gap-2 justify-content-lg-end filter-area">
@@ -184,16 +179,16 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
                         <input type="search"
                                name="search"
                                class="form-control filter-input"
-                               style="max-width:320px"
-                               placeholder="🔍 Cari transaksi"
+                               style="max-width:340px"
+                               placeholder="Cari No. Transaksi (TRX-1) atau Produk..."
                                value="<?= htmlspecialchars($search); ?>">
 
                         <select name="date"
                                 class="form-select filter-input"
-                                style="width:155px">
+                                style="width:165px">
 
                             <option value="all" <?= $date == 'all' ? 'selected' : ''; ?>>
-                                Tanggal
+                                Semua Tanggal
                             </option>
 
                             <option value="today" <?= $date == 'today' ? 'selected' : ''; ?>>
@@ -206,6 +201,10 @@ $hasilTransaksi = mysqli_query($koneksi, $sql);
 
                             <option value="month" <?= $date == 'month' ? 'selected' : ''; ?>>
                                 Bulan ini
+                            </option>
+
+                            <option value="last_month" <?= $date == 'last_month' ? 'selected' : ''; ?>>
+                                Bulan lalu
                             </option>
 
                         </select>

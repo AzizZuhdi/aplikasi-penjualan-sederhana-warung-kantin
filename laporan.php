@@ -2,44 +2,52 @@
 include 'cek_login.php';
 include 'koneksi.php';
 
-// Mengambil kategori
 $queryKategori = mysqli_query($koneksi, "
-    SELECT DISTINCT kategori FROM produk
-    WHERE kategori IS NOT NULL AND kategori != ''
-    ORDER BY kategori ASC
+    SELECT nama_kategori FROM kategori
+    WHERE nama_kategori IS NOT NULL AND nama_kategori != ''
+    ORDER BY nama_kategori ASC
 ");
 
-// Mengambil filter bulan, tahun, dan kategori
 $bulan = (int) ($_GET['bulan'] ?? date('n'));
 $tahun = (int) ($_GET['tahun'] ?? date('Y'));
-$pilihKategori = $_GET['kategori'] ?? '';
+$pilihKategori = trim($_GET['kategori'] ?? '');
 
-// Validasi bulan dan tahun
 if ($bulan < 1 || $bulan > 12) {
     $bulan = (int) date('n');
 }
 
-if ($tahun < 2025 || $tahun > 2030) {
+if ($tahun < 2000 || $tahun > 2100) {
     $tahun = (int) date('Y');
 }
 
-// Menentukan awal dan akhir bulan
+$namaBulan = [
+    1 => 'Januari',
+    2 => 'Februari',
+    3 => 'Maret',
+    4 => 'April',
+    5 => 'Mei',
+    6 => 'Juni',
+    7 => 'Juli',
+    8 => 'Agustus',
+    9 => 'September',
+    10 => 'Oktober',
+    11 => 'November',
+    12 => 'Desember'
+];
+
 $mulai = sprintf('%04d-%02d-01', $tahun, $bulan);
 $selesai = date('Y-m-t', strtotime($mulai));
 
-// Membuat filter laporan
 $where = [];
-
 $where[] = "DATE(t.tanggal) BETWEEN '$mulai' AND '$selesai'";
 
 if ($pilihKategori !== '') {
-    $pilihKategori = mysqli_real_escape_string($koneksi, $pilihKategori);
-    $where[] = "p.kategori = '$pilihKategori'";
+    $kategoriAman = mysqli_real_escape_string($koneksi, $pilihKategori);
+    $where[] = "LOWER(TRIM(p.kategori)) = LOWER(TRIM('$kategoriAman'))";
 }
 
 $whereSQL = "WHERE " . implode(" AND ", $where);
 
-// Menghitung ringkasan laporan
 $queryRingkasan = mysqli_query($koneksi, "
     SELECT
         COALESCE(SUM(d.subtotal), 0) AS omzet,
@@ -49,12 +57,12 @@ $queryRingkasan = mysqli_query($koneksi, "
     JOIN detail_transaksi d
         ON t.id_transaksi = d.id_transaksi
     LEFT JOIN produk p
-        ON d.kode_produk = p.kode_produk
+        ON LOWER(TRIM(d.kode_produk)) = LOWER(TRIM(p.kode_produk))
     $whereSQL
 ");
 
 $ringkasan = mysqli_fetch_assoc($queryRingkasan);
-// Mengambil daftar produk terjual
+
 $queryProdukTerjual = mysqli_query($koneksi, "
     SELECT
         d.kode_produk,
@@ -66,11 +74,62 @@ $queryProdukTerjual = mysqli_query($koneksi, "
     JOIN detail_transaksi d
         ON t.id_transaksi = d.id_transaksi
     LEFT JOIN produk p
-        ON d.kode_produk = p.kode_produk
+        ON LOWER(TRIM(d.kode_produk)) = LOWER(TRIM(p.kode_produk))
     $whereSQL
     GROUP BY d.kode_produk, d.nama_produk, p.kategori
     ORDER BY d.nama_produk ASC
 ");
+
+if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+    $namaFile = "Laporan_Penjualan_" . $namaBulan[$bulan] . "_" . $tahun . ".xls";
+    header("Content-Type: application/vnd.ms-excel");
+    header("Content-Disposition: attachment; filename=\"$namaFile\"");
+
+    echo "<h3>Laporan Penjualan Warung/Kantin</h3>";
+    echo "<p>Periode: " . $namaBulan[$bulan] . " " . $tahun . ($pilihKategori !== '' ? " | Kategori: " . htmlspecialchars($pilihKategori) : "") . "</p>";
+    echo "<table border='1' cellpadding='6' cellspacing='0'>
+            <thead>
+                <tr style='background-color:#e9ecef;font-weight:bold;'>
+                    <th>No</th>
+                    <th>Nama Produk</th>
+                    <th>Kategori</th>
+                    <th>Qty Terjual</th>
+                    <th>Total (Rp)</th>
+                </tr>
+            </thead>
+            <tbody>";
+
+    $noEx = 1;
+    $totQtyEx = 0;
+    $totHrgEx = 0;
+
+    if ($queryProdukTerjual && mysqli_num_rows($queryProdukTerjual) > 0) {
+        while ($rowEx = mysqli_fetch_assoc($queryProdukTerjual)) {
+            $totQtyEx += $rowEx['qty_terjual'];
+            $totHrgEx += $rowEx['total_harga'];
+            echo "<tr>
+                    <td>" . $noEx++ . "</td>
+                    <td>" . htmlspecialchars($rowEx['nama_produk']) . "</td>
+                    <td>" . htmlspecialchars($rowEx['kategori'] ?? '-') . "</td>
+                    <td>" . $rowEx['qty_terjual'] . "</td>
+                    <td>" . $rowEx['total_harga'] . "</td>
+                  </tr>";
+        }
+    } else {
+        echo "<tr><td colspan='5'>Belum ada produk terjual.</td></tr>";
+    }
+
+    echo "  </tbody>
+            <tfoot>
+                <tr style='font-weight:bold;'>
+                    <td colspan='3'>Total</td>
+                    <td>$totQtyEx</td>
+                    <td>$totHrgEx</td>
+                </tr>
+            </tfoot>
+          </table>";
+    exit;
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -96,21 +155,7 @@ $queryProdukTerjual = mysqli_query($koneksi, "
         Aplikasi Penjualan Sederhana Warung/Kantin
       </a>
 
-      <form class="search-form" id="searchForm">
-        <input
-          type="search"
-          class="form-control"
-          id="searchInput"
-          placeholder="Cari transaksi, produk, atau lainnya"
-          aria-label="Cari produk"
-        />
-
-        <button type="submit" class="btn">
-          <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-      </form>
-
-      <div class="admin-dropdown dropdown">
+      <div class="admin-dropdown dropdown ms-auto">
         <button
           class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
           type="button"
@@ -236,84 +281,68 @@ $queryProdukTerjual = mysqli_query($koneksi, "
         <h1 class="page-title">Laporan Penjualan</h1>
         <p class="breadcrumb-text">Menu &gt; Laporan Penjualan</p>
 
-<div class="report-box filter-box">
-    <div class="box-legend">Filter</div>
+        <div class="report-box filter-box">
+          <div class="box-legend">Filter</div>
 
-    <form method="GET" action="">
-        <div class="row g-3 align-items-end">
+          <form method="GET" action="laporan.php">
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label fw-bold">Bulan</label>
+                <select name="bulan" class="form-select">
+                  <?php foreach ($namaBulan as $nomor => $nama): ?>
+                    <option value="<?= $nomor; ?>"
+                      <?= ($bulan == $nomor) ? 'selected' : ''; ?>>
+                      <?= $nama; ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
 
-        <div class="col-md-3">
-    <label class="form-label fw-bold">Bulan</label>
-    <select name="bulan" class="form-select">
-        <option value="">Pilih Bulan</option>
-        <?php
-        $namaBulan = [
-            1 => 'Januari',
-            2 => 'Februari',
-            3 => 'Maret',
-            4 => 'April',
-            5 => 'Mei',
-            6 => 'Juni',
-            7 => 'Juli',
-            8 => 'Agustus',
-            9 => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember'
-        ];
+              <div class="col-md-3">
+                <label class="form-label fw-bold">Tahun</label>
+                <input
+                  type="number"
+                  name="tahun"
+                  class="form-control"
+                  value="<?= $tahun; ?>"
+                  min="2000"
+                  max="2100"
+                  placeholder="Contoh: 2026"
+                  required
+                />
+              </div>
 
-        foreach ($namaBulan as $nomor => $nama):
-        ?>
-            <option value="<?= $nomor ?>"
-                <?= (($_GET['bulan'] ?? '') == $nomor) ? 'selected' : '' ?>>
-                <?= $nama ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-</div>
-
-<div class="col-md-3">
-    <label class="form-label fw-bold">Tahun</label>
-    <select name="tahun" class="form-select">
-        <?php for ($tahun = 2025; $tahun <= 2030; $tahun++): ?>
-            <option value="<?= $tahun ?>"
-                <?= (($_GET['tahun'] ?? date('Y')) == $tahun) ? 'selected' : '' ?>>
-                <?= $tahun ?>
-            </option>
-        <?php endfor; ?>
-    </select>
-</div>
-
-            <div class="col-md-4">
+              <div class="col-md-4">
                 <label class="form-label fw-bold">Kategori</label>
                 <select class="form-select" id="productCategory" name="kategori">
-                    <option value="">Semua Kategori</option>
-
+                  <option value="">Semua Kategori</option>
+                  <?php if ($queryKategori): ?>
                     <?php while ($kategori = mysqli_fetch_assoc($queryKategori)): ?>
-                        <option
-                            value="<?= htmlspecialchars($kategori['kategori']); ?>"
-                            <?= (($_GET['kategori'] ?? '') === $kategori['kategori']) ? 'selected' : ''; ?>
-                        >
-                            <?= htmlspecialchars($kategori['kategori']); ?>
-                        </option>
+                      <option
+                        value="<?= htmlspecialchars($kategori['nama_kategori']); ?>"
+                        <?= (strcasecmp($pilihKategori, trim($kategori['nama_kategori'])) === 0) ? 'selected' : ''; ?>
+                      >
+                        <?= htmlspecialchars($kategori['nama_kategori']); ?>
+                      </option>
                     <?php endwhile; ?>
+                  <?php endif; ?>
                 </select>
-            </div>
+              </div>
 
-            <div class="col-md-2">
+              <div class="col-md-2">
                 <button type="submit" class="btn btn-filter w-100">
-                    Tampilkan
+                  Tampilkan
                 </button>
+              </div>
             </div>
-
+          </form>
         </div>
-    </form>
-</div>
+
         <div class="report-summary-grid">
           <div class="report-card">
             <div class="rc-icon"><i class="fa-solid fa-dollar-sign"></i></div>
             <div class="rc-text">
-              <p>Total OMZet</p>
+              <p>Total Omzet</p>
               <h4>Rp. <?= number_format($ringkasan['omzet'], 0, ',', '.'); ?></h4>
             </div>
           </div>
@@ -321,7 +350,7 @@ $queryProdukTerjual = mysqli_query($koneksi, "
           <div class="report-card">
             <div class="rc-icon"><i class="fa-regular fa-file-lines"></i></div>
             <div class="rc-text">
-              <p>Total produk</p>
+              <p>Total Produk</p>
               <h4><?= $ringkasan['total_produk']; ?> Item</h4>
             </div>
           </div>
@@ -330,7 +359,7 @@ $queryProdukTerjual = mysqli_query($koneksi, "
             <div class="rc-icon"><i class="fa-solid fa-file-invoice"></i></div>
             <div class="rc-text">
               <p>Total Transaksi</p>
-              <h4><?= $ringkasan['total_transaksi'];?> Transaksi</h4>
+              <h4><?= $ringkasan['total_transaksi']; ?> Transaksi</h4>
             </div>
           </div>
         </div>
@@ -339,7 +368,7 @@ $queryProdukTerjual = mysqli_query($koneksi, "
           <div class="box-legend">Daftar produk terjual</div>
 
           <div class="table-responsive mt-2 px-2">
-            <table class="table custom-table align-middle">
+            <table class="table custom-table align-middle" id="tabelLaporan">
               <thead>
                 <tr>
                   <th>No</th>
@@ -350,68 +379,85 @@ $queryProdukTerjual = mysqli_query($koneksi, "
                 </tr>
               </thead>
               <tbody>
-    <?php
-    $no = 1;
-    $totalQtyTabel = 0;
-    $totalHargaTabel = 0;
+                <?php
+                $no = 1;
+                $totalQtyTabel = 0;
+                $totalHargaTabel = 0;
 
-    if (mysqli_num_rows($queryProdukTerjual) > 0):
-        while ($produkTerjual = mysqli_fetch_assoc($queryProdukTerjual)):
-            $totalQtyTabel += $produkTerjual['qty_terjual'];
-            $totalHargaTabel += $produkTerjual['total_harga'];
-    ?>
-        <tr>
-            <td><?= $no++; ?>.</td>
-            <td><?= htmlspecialchars($produkTerjual['nama_produk']); ?></td>
-            <td><?= htmlspecialchars($produkTerjual['kategori'] ?? '-'); ?></td>
-            <td><?= $produkTerjual['qty_terjual']; ?></td>
-            <td>Rp. <?= number_format($produkTerjual['total_harga'], 0, ',', '.'); ?></td>
-        </tr>
-    <?php
-        endwhile;
-    else:
-    ?>
-        <tr>
-            <td colspan="5" class="text-center">
-                Belum ada produk terjual.
-            </td>
-        </tr>
-    <?php endif; ?>
-</tbody>
+                if ($queryProdukTerjual && mysqli_num_rows($queryProdukTerjual) > 0):
+                    while ($produkTerjual = mysqli_fetch_assoc($queryProdukTerjual)):
+                        $totalQtyTabel += $produkTerjual['qty_terjual'];
+                        $totalHargaTabel += $produkTerjual['total_harga'];
+                ?>
+                  <tr>
+                    <td><?= $no++; ?>.</td>
+                    <td><?= htmlspecialchars($produkTerjual['nama_produk']); ?></td>
+                    <td><?= htmlspecialchars($produkTerjual['kategori'] ?? '-'); ?></td>
+                    <td><?= $produkTerjual['qty_terjual']; ?></td>
+                    <td>Rp. <?= number_format($produkTerjual['total_harga'], 0, ',', '.'); ?></td>
+                  </tr>
+                <?php
+                    endwhile;
+                else:
+                ?>
+                  <tr>
+                    <td colspan="5" class="text-center">
+                      Belum ada produk terjual.
+                    </td>
+                  </tr>
+                <?php endif; ?>
+              </tbody>
               <tfoot>
-    <tr class="fw-bold">
-        <td colspan="3" class="text-center">Total</td>
-        <td class="text-center"><?= $totalQtyTabel; ?></td>
-        <td class="text-center">
-            Rp. <?= number_format($totalHargaTabel, 0, ',', '.'); ?>
-        </td>
-    </tr>
-</tfoot>
-              
+                <tr class="fw-bold">
+                  <td colspan="3" class="text-center">Total</td>
+                  <td class="text-center"><?= $totalQtyTabel; ?></td>
+                  <td class="text-center">
+                    Rp. <?= number_format($totalHargaTabel, 0, ',', '.'); ?>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
-               <div class="d-flex gap-2">
-            <button type="button" id="btnExportPdf" class="btn btn-danger fw-bold">
-              <i class="fa-solid fa-file-pdf me-1"></i> Export PDF
-            </button>
-            <a
-    href="?<?= http_build_query(array_merge($_GET, ['export' => 'excel'])); ?>"
-    class="btn btn-success fw-bold"
->
-    <i class="fa-solid fa-file-excel me-1"></i> Export Excel
-</a>
+
+            <div class="d-flex gap-2 mt-3">
+              <button type="button" id="btnExportPdf" class="btn btn-danger fw-bold">
+                <i class="fa-solid fa-file-pdf me-1"></i> Export PDF
+              </button>
+              <a
+                href="?<?= http_build_query(array_merge($_GET, ['export' => 'excel'])); ?>"
+                class="btn btn-success fw-bold"
+              >
+                <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+              </a>
+            </div>
           </div>
         </div>
-          </div>
-        </div>
-        
       </main>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Library Excel -->
-<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 
-<!-- Library PDF -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+      document.getElementById('btnExportPdf').addEventListener('click', function () {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        doc.setFontSize(14);
+        doc.text('Laporan Penjualan Warung/Kantin', 14, 15);
+        doc.setFontSize(10);
+        doc.text('Periode: <?= $namaBulan[$bulan] . " " . $tahun; ?>', 14, 22);
+
+        doc.autoTable({
+          html: '#tabelLaporan',
+          startY: 28,
+          theme: 'grid',
+          headStyles: { fillColor: [44, 62, 80] },
+          footStyles: { fillColor: [233, 236, 239], textColor: [0, 0, 0] }
+        });
+
+        doc.save('Laporan_Penjualan_<?= $namaBulan[$bulan] . "_" . $tahun; ?>.pdf');
+      });
+    </script>
   </body>
 </html>

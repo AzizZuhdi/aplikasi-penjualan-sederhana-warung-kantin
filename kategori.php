@@ -2,8 +2,7 @@
 include 'cek_login.php';
 include 'koneksi.php';
 
-// Mengambil data dari tabel kategori (tanpa ORDER BY id_kategori)
-$query = mysqli_query($koneksi, "SELECT * FROM kategori");
+$query = mysqli_query($koneksi, "SELECT * FROM kategori ORDER BY nama_kategori ASC");
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -25,14 +24,7 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
             Aplikasi Penjualan Sederhana Warung/Kantin
         </a>
 
-        <form class="search-form" action="#" method="GET">
-            <input type="search" class="form-control" name="q" placeholder="Cari transaksi, produk, atau lainnya" aria-label="Cari">
-            <button type="submit" class="btn">
-                <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
-        </form>
-
-        <div class="admin-dropdown dropdown">
+        <div class="admin-dropdown dropdown ms-auto">
             <button class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
                 type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fa-solid fa-circle-user fs-4"></i>
@@ -105,7 +97,6 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
             </section>
 
             <div class="row g-4">
-                <!-- Form Tambah Kategori -->
                 <div class="col-md-5">
                     <div class="category-card">
                         <h2 class="card-box-title">Tambah Kategori Baru</h2>
@@ -124,15 +115,13 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
                     </div>
                 </div>
 
-                <!-- Tabel Daftar Kategori -->
                 <div class="col-md-7">
                     <div class="category-card">
-                        <h2 class="card-box-title">Daftar Kategori Produk</h2>
+                        <h2 class="card-box-title mb-3">Daftar Kategori Produk</h2>
 
-                        <div class="position-relative mb-3">
-                            <input type="text" class="form-control table-search-input"
-                                placeholder="Search... (Pencarian dimatikan)" disabled>
-                            <i class="fa-solid fa-magnifying-glass position-absolute end-0 top-50 translate-middle-y me-3 text-muted"></i>
+                        <div class="mb-3">
+                            <input type="search" id="categorySearchInput" class="form-control"
+                                placeholder="Cari nama kategori...">
                         </div>
 
                         <div class="table-responsive">
@@ -144,14 +133,14 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
                                         <th style="width: 30%;">AKSI</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="categoryTableBody">
                                     <?php
                                     $no = 1;
                                     if ($query && mysqli_num_rows($query) > 0) {
                                         while ($row = mysqli_fetch_assoc($query)) {
                                             $nama = $row['nama_kategori'];
                                     ?>
-                                        <tr>
+                                        <tr class="category-row">
                                             <td><?= $no; ?></td>
                                             <td><?= htmlspecialchars($nama); ?></td>
                                             <td>
@@ -168,7 +157,6 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
                                             </td>
                                         </tr>
 
-                                        <!-- Modal Edit Kategori -->
                                         <div class="modal fade" id="editKategori<?= $no; ?>" tabindex="-1">
                                             <div class="modal-dialog modal-dialog-centered">
                                                 <div class="modal-content text-start">
@@ -214,8 +202,22 @@ $query = mysqli_query($koneksi, "SELECT * FROM kategori");
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        const categorySearchInput = document.getElementById('categorySearchInput');
+        const categoryRows = document.querySelectorAll('#categoryTableBody tr.category-row');
+
+        if (categorySearchInput) {
+            categorySearchInput.addEventListener('input', function () {
+                const keyword = this.value.toLowerCase();
+                categoryRows.forEach(row => {
+                    const namaKategori = row.cells[1].textContent.toLowerCase();
+                    row.style.display = namaKategori.includes(keyword) ? '' : 'none';
+                });
+            });
+        }
+    </script>
 
     <?php if (isset($_GET['status'])): ?>
         <script>

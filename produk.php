@@ -2,17 +2,15 @@
 include 'cek_login.php';
 include 'koneksi.php';
 
-// Ambil semua kategori dari database untuk dropdown
 $daftar_kategori = [];
-$q_kat = mysqli_query($koneksi, "SELECT * FROM kategori");
+$q_kat = mysqli_query($koneksi, "SELECT * FROM kategori ORDER BY nama_kategori ASC");
 if ($q_kat) {
     while ($k = mysqli_fetch_assoc($q_kat)) {
         $daftar_kategori[] = $k['nama_kategori'];
     }
 }
 
-// Ambil semua data produk dari database
-$q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
+$q_produk = mysqli_query($koneksi, "SELECT * FROM produk ORDER BY nama_produk ASC");
 ?>
 <!doctype html>
 <html lang="id">
@@ -21,43 +19,25 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Produk - Aplikasi Kantin</title>
 
-    <!-- Bootstrap -->
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
     />
-    <!-- Font Awesome -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
     />
-    <!-- Style css -->
     <link rel="stylesheet" href="style.css" />
   </head>
 
   <body>
-    <!-- HEADER / NAVBAR -->
     <nav class="navbar navbar-expand navbar-dark topbar">
       <a href="dashboard.php" class="brand">
         <i class="fa-solid fa-store"></i>
         Aplikasi Penjualan Sederhana Warung/Kantin
       </a>
 
-      <!-- PENCARIAN -->
-      <form class="search-form" id="globalSearch">
-        <input
-          type="search"
-          class="form-control"
-          id="globalSearchInput"
-          placeholder="Cari transaksi, produk, atau lainnya"
-          aria-label="Cari"
-        />
-        <button type="submit" class="btn">
-          <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-      </form>
-
-      <div class="admin-dropdown dropdown">
+      <div class="admin-dropdown dropdown ms-auto">
         <button
           class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
           type="button"
@@ -95,9 +75,7 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
       </div>
     </nav>
 
-    <!-- LAYOUT UTAMA -->
     <div class="page-layout">
-      <!-- SIDEBAR -->
       <aside class="sidebar">
         <nav class="nav flex-column" id="sidebarMenu">
           <a
@@ -181,12 +159,10 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
         </nav>
       </aside>
 
-      <!-- KONTEN PRODUK -->
       <main class="main-content">
         <h1 class="page-title">Produk</h1>
         <p class="breadcrumb-text">Menu > Produk</p>
 
-        <!-- FORM TAMBAH PRODUK -->
         <section class="product-panel mb-4" style="min-height: auto">
           <div class="panel-heading mb-3">Tambah Produk Baru</div>
 
@@ -283,7 +259,6 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
           </form>
         </section>
 
-        <!-- TABEL DAFTAR PRODUK -->
         <section class="product-panel">
           <div class="panel-heading">Daftar Produk</div>
 
@@ -292,7 +267,7 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
               type="search"
               id="productSearch"
               class="form-control"
-              placeholder="🔍 Cari nama produk..."
+              placeholder="Cari kode atau nama produk..."
             />
 
             <select id="categoryFilter" class="form-select">
@@ -356,106 +331,6 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
                       </a>
                     </td>
                   </tr>
-
-                  <!-- MODAL EDIT PRODUK -->
-                  <div class="modal fade" id="editProduk<?= $id; ?>" tabindex="-1">
-                    <div class="modal-dialog modal-dialog-centered">
-                      <div class="modal-content text-start">
-                        <div class="modal-header">
-                          <h5 class="modal-title">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                            Edit Produk
-                          </h5>
-                          <button
-                            type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal"
-                          ></button>
-                        </div>
-
-                        <div class="modal-body">
-                          <form action="edit_produk.php" method="POST">
-                            <input type="hidden" name="id_produk" value="<?= $id; ?>" />
-
-                            <div class="mb-3">
-                              <label class="form-label">Nama Produk</label>
-                              <input
-                                type="text"
-                                name="nama_produk"
-                                class="form-control"
-                                value="<?= htmlspecialchars($nama); ?>"
-                                required
-                              />
-                            </div>
-
-                            <div class="mb-3">
-                              <label class="form-label">Kategori</label>
-                              <select name="kategori" class="form-select" required>
-                                <?php foreach ($daftar_kategori as $opt_kat): ?>
-                                  <option
-                                    value="<?= htmlspecialchars($opt_kat); ?>"
-                                    <?= ($opt_kat === $kat) ? 'selected' : ''; ?>
-                                  >
-                                    <?= htmlspecialchars($opt_kat); ?>
-                                  </option>
-                                <?php endforeach; ?>
-                              </select>
-                            </div>
-
-                            <div class="mb-3">
-                              <label class="form-label">Kode Produk</label>
-                              <input
-                                type="text"
-                                name="kode_produk"
-                                class="form-control"
-                                value="<?= htmlspecialchars($kode); ?>"
-                                required
-                              />
-                            </div>
-
-                            <div class="mb-3">
-                              <label class="form-label">Harga</label>
-                              <input
-                                type="number"
-                                name="harga"
-                                class="form-control"
-                                value="<?= $harga; ?>"
-                                min="0"
-                                required
-                              />
-                            </div>
-
-                            <div class="mb-3">
-                              <label class="form-label">Stok</label>
-                              <input
-                                type="number"
-                                name="stok"
-                                class="form-control"
-                                value="<?= $stok; ?>"
-                                min="0"
-                                required
-                              />
-                            </div>
-
-                            <div class="text-end">
-                              <button
-                                type="button"
-                                class="btn btn-secondary"
-                                data-bs-dismiss="modal"
-                              >
-                                Batal
-                              </button>
-
-                              <button type="submit" name="update" class="btn btn-primary">
-                                <i class="fa-solid fa-floppy-disk"></i>
-                                Simpan Perubahan
-                              </button>
-                            </div>
-                          </form>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 <?php
                         $no++;
                     endwhile;
@@ -474,11 +349,123 @@ $q_produk = mysqli_query($koneksi, "SELECT * FROM produk");
       </main>
     </div>
 
-    <!-- JavaScript -->
+    <?php
+    if ($q_produk && mysqli_num_rows($q_produk) > 0):
+        mysqli_data_seek($q_produk, 0);
+        while ($row = mysqli_fetch_assoc($q_produk)):
+            $id    = $row['id_produk'];
+            $kode  = $row['kode_produk'];
+            $nama  = $row['nama_produk'];
+            $kat   = $row['kategori'];
+            $harga = $row['harga'];
+            $stok  = $row['stok'];
+    ?>
+      <div class="modal fade" id="editProduk<?= $id; ?>" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content text-start">
+            <div class="modal-header">
+              <h5 class="modal-title">
+                <i class="fa-solid fa-pen-to-square"></i>
+                Edit Produk
+              </h5>
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+              ></button>
+            </div>
+
+            <div class="modal-body">
+              <form action="edit_produk.php" method="POST">
+                <input type="hidden" name="id_produk" value="<?= $id; ?>" />
+
+                <div class="mb-3">
+                  <label class="form-label">Nama Produk</label>
+                  <input
+                    type="text"
+                    name="nama_produk"
+                    class="form-control"
+                    value="<?= htmlspecialchars($nama); ?>"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">Kategori</label>
+                  <select name="kategori" class="form-select" required>
+                    <?php foreach ($daftar_kategori as $opt_kat): ?>
+                      <option
+                        value="<?= htmlspecialchars($opt_kat); ?>"
+                        <?= ($opt_kat === $kat) ? 'selected' : ''; ?>
+                      >
+                        <?= htmlspecialchars($opt_kat); ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">Kode Produk</label>
+                  <input
+                    type="text"
+                    name="kode_produk"
+                    class="form-control"
+                    value="<?= htmlspecialchars($kode); ?>"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">Harga</label>
+                  <input
+                    type="number"
+                    name="harga"
+                    class="form-control"
+                    value="<?= $harga; ?>"
+                    min="0"
+                    required
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label">Stok</label>
+                  <input
+                    type="number"
+                    name="stok"
+                    class="form-control"
+                    value="<?= $stok; ?>"
+                    min="0"
+                    required
+                  />
+                </div>
+
+                <div class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                  >
+                    Batal
+                  </button>
+
+                  <button type="submit" name="update" class="btn btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    Simpan Perubahan
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    <?php
+        endwhile;
+    endif;
+    ?>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <!-- Filter Pencarian & Kategori -->
     <script>
       const searchInput = document.getElementById('productSearch');
       const categoryFilter = document.getElementById('categoryFilter');

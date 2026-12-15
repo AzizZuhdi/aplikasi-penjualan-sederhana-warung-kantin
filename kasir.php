@@ -2,23 +2,19 @@
 include 'cek_login.php';
 include 'koneksi.php';
 
-// Menyiapkan keranjang
 if (!isset($_SESSION['keranjang'])) {
     $_SESSION['keranjang'] = [];
 }
 
 $pesan = "";
 
-// Proses batal / kosongkan keranjang
 if (isset($_POST['batal'])) {
     $_SESSION['keranjang'] = [];
     header("Location: kasir.php");
     exit;
 }
 
-// PROSES TAMBAH PRODUK
 if (isset($_POST['tambah'])) {
-
     $nama = trim($_POST['produk'] ?? '');
     $qty = (int) ($_POST['qty'] ?? 0);
 
@@ -54,7 +50,6 @@ if (isset($_POST['tambah'])) {
     mysqli_stmt_close($stmt);
 
     if ($produk) {
-
         $kode = $produk['kode_produk'];
 
         $qtyKeranjang = isset($_SESSION['keranjang'][$kode])
@@ -63,18 +58,12 @@ if (isset($_POST['tambah'])) {
 
         if ($qty <= 0) {
             $pesan = "Jumlah tidak valid.";
-
         } elseif (($qtyKeranjang + $qty) > $produk['stok']) {
             $pesan = "Stok tidak mencukupi.";
-
         } else {
-
             if (isset($_SESSION['keranjang'][$kode])) {
-
                 $_SESSION['keranjang'][$kode]['qty'] += $qty;
-
             } else {
-
                 $_SESSION['keranjang'][$kode] = [
                     'kode' => $produk['kode_produk'],
                     'nama' => $produk['nama_produk'],
@@ -85,15 +74,12 @@ if (isset($_POST['tambah'])) {
 
             $pesan = "Produk berhasil ditambahkan.";
         }
-
     } else {
         $pesan = "Produk tidak ditemukan. Periksa nama produk.";
     }
 }
 
-// PROSES SIMPAN TRANSAKSI
 if (isset($_POST['simpan'])) {
-
     $total = 0;
 
     foreach ($_SESSION['keranjang'] as $item) {
@@ -103,20 +89,13 @@ if (isset($_POST['simpan'])) {
     $bayar = (int) ($_POST['bayar'] ?? 0);
 
     if (empty($_SESSION['keranjang'])) {
-
         $pesan = "Keranjang masih kosong.";
-
     } elseif ($bayar < $total) {
-
         $pesan = "Uang pembayaran kurang.";
-
     } else {
-
         mysqli_begin_transaction($koneksi);
 
         try {
-
-            // Simpan transaksi utama
             $stmt = mysqli_prepare(
                 $koneksi,
                 "INSERT INTO transaksi (total) VALUES (?)"
@@ -127,9 +106,7 @@ if (isset($_POST['simpan'])) {
 
             $id_transaksi = mysqli_insert_id($koneksi);
 
-            // Simpan detail dan kurangi stok
             foreach ($_SESSION['keranjang'] as $item) {
-
                 $kode = $item['kode'];
                 $nama = $item['nama'];
                 $harga = $item['harga'];
@@ -137,7 +114,6 @@ if (isset($_POST['simpan'])) {
 
                 $subtotal = $harga * $qty;
 
-                // Kurangi stok
                 $stmtStok = mysqli_prepare(
                     $koneksi,
                     "UPDATE produk
@@ -159,7 +135,6 @@ if (isset($_POST['simpan'])) {
                     throw new Exception("Stok produk tidak mencukupi.");
                 }
 
-                // Simpan detail transaksi
                 $stmtDetail = mysqli_prepare(
                     $koneksi,
                     "INSERT INTO detail_transaksi
@@ -190,24 +165,24 @@ if (isset($_POST['simpan'])) {
 
             $pesan = "Transaksi berhasil disimpan. Kembalian: Rp " .
                 number_format($kembalian, 0, ',', '.');
-
         } catch (Exception $e) {
-
             mysqli_rollback($koneksi);
-
             $pesan = "Transaksi gagal: " . $e->getMessage();
         }
     }
 }
 
-// AMBIL DATA PRODUK
-$queryProduk = mysqli_query($koneksi, "SELECT * FROM produk");
+$queryProduk = mysqli_query($koneksi, "SELECT * FROM produk ORDER BY nama_produk ASC");
 
+$daftarProdukTampil = [];
 $daftarHarga = [];
 
-while ($p = mysqli_fetch_assoc($queryProduk)) {
-    $daftarHarga[mb_strtolower(trim($p['nama_produk']))] =
-        (float) $p['harga'];
+if ($queryProduk) {
+    while ($p = mysqli_fetch_assoc($queryProduk)) {
+        $namaAsli = trim($p['nama_produk']);
+        $daftarProdukTampil[] = $namaAsli;
+        $daftarHarga[mb_strtolower($namaAsli)] = (float) $p['harga'];
+    }
 }
 ?>
 
@@ -216,7 +191,7 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Riwayat Transaksi - Aplikasi Kantin</title>
+    <title>Kasir / Penjualan - Aplikasi Kantin</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -231,16 +206,7 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
         Aplikasi Penjualan Sederhana Warung/Kantin
     </a>
 
-    <form class="search-form" action="#" method="GET">
-        <input type="search" class="form-control"
-               name="q"
-               placeholder="Cari transaksi, produk, atau lainnya">
-        <button type="submit" class="btn">
-            <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-    </form>
-
-    <div class="admin-dropdown dropdown">
+    <div class="admin-dropdown dropdown ms-auto">
         <button class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
                 type="button"
                 id="userDropdown"
@@ -348,7 +314,6 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
 
             <div class="row g-4">
 
-                <!-- INPUT PRODUK -->
                 <div class="col-lg-5">
 
                     <div class="input-panel">
@@ -379,8 +344,8 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                                 >
 
                                 <datalist id="productOptions">
-                                    <?php foreach ($daftarHarga as $nama => $harga): ?>
-                                        <option value="<?= htmlspecialchars($nama); ?>"></option>
+                                    <?php foreach ($daftarProdukTampil as $namaProduk): ?>
+                                        <option value="<?= htmlspecialchars($namaProduk); ?>"></option>
                                     <?php endforeach; ?>
                                 </datalist>
 
@@ -416,7 +381,6 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
 
                 </div>
 
-                <!-- KERANJANG -->
                 <div class="col-lg-7">
 
                     <div class="cart-panel">
@@ -474,10 +438,8 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                                                 Rp <?= number_format($subtotal, 0, ',', '.'); ?>
                                             </td>
 
-                                            <!-- TOMBOL AKSI -->
                                             <td>
 
-                                                <!-- TOMBOL EDIT -->
                                                 <button type="button"
                                                     class="btn btn-warning btn-sm"
                                                     data-bs-toggle="modal"
@@ -490,7 +452,6 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                                                     Edit
                                                 </button>
 
-                                                <!-- TOMBOL HAPUS -->
                                                 <form action="hapus_keranjang.php"
                                                     method="POST"
                                                     style="display:inline;"
@@ -538,7 +499,6 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
                             </span>
                         </div>
 
-                        <!-- PEMBAYARAN -->
                         <form action="kasir.php" method="POST">
 
                             <div class="payment-row">
@@ -591,7 +551,6 @@ while ($p = mysqli_fetch_assoc($queryProduk)) {
 
 </div>
 
-<!-- MODAL EDIT QTY -->
 <div class="modal fade" id="modalEdit" tabindex="-1">
 
     <div class="modal-dialog modal-dialog-centered">
@@ -669,17 +628,12 @@ const qty = document.getElementById("quantity");
 const subtotal = document.getElementById("subtotalProduk");
 
 function hitungSubtotal() {
-
     const nama = produk.value.trim().toLowerCase();
-
     const harga = hargaProduk[nama] || 0;
-
     const jumlah = parseInt(qty.value) || 0;
-
     const total = harga * jumlah;
 
-    subtotal.textContent = "Rp. " +
-        total.toLocaleString("id-ID");
+    subtotal.textContent = "Rp. " + total.toLocaleString("id-ID");
 }
 
 produk.addEventListener("input", hitungSubtotal);
@@ -691,13 +645,10 @@ const change = document.getElementById("change");
 const totalBelanja = <?= (int) $total; ?>;
 
 function hitungKembalian() {
-
     const bayar = Number(payment.value) || 0;
-
     const kembali = bayar - totalBelanja;
 
-    change.textContent = "Rp. " +
-        Math.max(0, kembali).toLocaleString("id-ID");
+    change.textContent = "Rp. " + Math.max(0, kembali).toLocaleString("id-ID");
 }
 
 payment.addEventListener("input", hitungKembalian);
@@ -705,12 +656,10 @@ payment.addEventListener("input", hitungKembalian);
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-<!-- MENGISI DATA KE MODAL EDIT -->
 <script>
 const modalEdit = document.getElementById('modalEdit');
 
 modalEdit.addEventListener('show.bs.modal', function (event) {
-
     const tombol = event.relatedTarget;
 
     const kode = tombol.getAttribute('data-kode');
@@ -720,7 +669,6 @@ modalEdit.addEventListener('show.bs.modal', function (event) {
     document.getElementById('editKode').value = kode;
     document.getElementById('editNama').value = nama;
     document.getElementById('editQty').value = qty;
-
 });
 </script>
 

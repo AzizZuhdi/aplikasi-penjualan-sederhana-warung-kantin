@@ -4,7 +4,6 @@ include 'koneksi.php';
 
 date_default_timezone_set('Asia/Jakarta');
 
-// 1. Ambil Omzet dan Jumlah Transaksi hari ini
 $omzet_hari_ini = 0;
 $jumlah_transaksi = 0;
 
@@ -31,7 +30,6 @@ try {
     $jumlah_transaksi = 0;
 }
 
-// 2. Ambil daftar produk dengan stok rendah (stok <= 5)
 $q_stok_rendah = mysqli_query(
     $koneksi,
     "SELECT kode_produk, nama_produk, stok
@@ -69,22 +67,7 @@ $q_stok_rendah = mysqli_query(
         Aplikasi Penjualan Sederhana Warung/Kantin
     </a>
 
-    <form class="search-form" id="searchForm" action="produk.php" method="GET">
-        <input
-            type="search"
-            class="form-control"
-            id="searchInput"
-            name="q"
-            placeholder="Cari transaksi, produk, atau lainnya"
-            aria-label="Cari produk"
-        />
-
-        <button type="submit" class="btn">
-            <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-    </form>
-
-    <div class="admin-dropdown dropdown">
+    <div class="admin-dropdown dropdown ms-auto">
         <button
             class="btn btn-link text-white text-decoration-none d-flex align-items-center gap-2 dropdown-toggle shadow-none"
             type="button"
@@ -119,172 +102,173 @@ $q_stok_rendah = mysqli_query(
                 </a>
             </li>
         </ul>
-      </div>
-    </nav>
+    </div>
+</nav>
 
-    <div class="page-layout">
-      <aside class="sidebar">
+<div class="page-layout">
+    <aside class="sidebar">
         <nav class="nav flex-column" id="sidebarMenu">
-          <a
-            class="nav-link active d-flex justify-content-between align-items-center"
-            href="dashboard.php"
-          >
-            <div><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
-            <span class="badge bg-secondary ms-2" style="font-size: 0.65em"
-              >Kasir/Admin</span
+            <a
+                class="nav-link active d-flex justify-content-between align-items-center"
+                href="dashboard.php"
             >
-          </a>
+                <div><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
+            </a>
 
-          <a
-            class="nav-link d-flex justify-content-between align-items-center"
-            href="kategori.php"
-          >
-            <div><i class="fa-solid fa-tags"></i><span>Kategori</span></div>
-            <span class="badge bg-secondary ms-2" style="font-size: 0.65em"
-              >Kasir/Admin</span
+            <a
+                class="nav-link d-flex justify-content-between align-items-center"
+                href="kategori.php"
             >
-          </a>
+                <div><i class="fa-solid fa-tags"></i><span>Kategori</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
+            </a>
 
-          <a
-            class="nav-link d-flex justify-content-between align-items-center"
-            href="produk.php"
-          >
-            <div>
-              <i class="fa-solid fa-layer-group"></i><span>Produk</span>
-            </div>
-            <span class="badge bg-secondary ms-2" style="font-size: 0.65em"
-              >Kasir/Admin</span
+            <a
+                class="nav-link d-flex justify-content-between align-items-center"
+                href="produk.php"
             >
-          </a>
+                <div><i class="fa-solid fa-layer-group"></i><span>Produk</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
+            </a>
 
-          <a
-            class="nav-link d-flex justify-content-between align-items-center"
-            href="kasir.php"
-          >
-            <div>
-              <i class="fa-solid fa-bag-shopping"></i
-              ><span>Kasir/Penjualan</span>
-            </div>
-            <span class="badge bg-secondary ms-2" style="font-size: 0.65em"
-              >Kasir/Admin</span
+            <a
+                class="nav-link d-flex justify-content-between align-items-center"
+                href="kasir.php"
             >
-          </a>
+                <div><i class="fa-solid fa-bag-shopping"></i><span>Kasir/Penjualan</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
+            </a>
 
-          <a
-            class="nav-link d-flex justify-content-between align-items-center"
-            href="riwayat.php"
-          >
-            <div><i class="fa-regular fa-clock"></i><span>Riwayat</span></div>
-            <span class="badge bg-secondary ms-2" style="font-size: 0.65em"
-              >Kasir/Admin</span
+            <a
+                class="nav-link d-flex justify-content-between align-items-center"
+                href="riwayat.php"
             >
-          </a>
+                <div><i class="fa-regular fa-clock"></i><span>Riwayat</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
+            </a>
 
-          <a
-            class="nav-link d-flex justify-content-between align-items-center"
-            href="laporan.php"
-          >
-            <div><i class="fa-solid fa-book"></i><span>Laporan</span></div>
-            <span class="badge bg-secondary ms-2" style="font-size: 0.65em"
-              >Kasir/Admin</span
+            <a
+                class="nav-link d-flex justify-content-between align-items-center"
+                href="laporan.php"
             >
-          </a>
+                <div><i class="fa-solid fa-book"></i><span>Laporan</span></div>
+                <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
+            </a>
 
-          <?php if ($_SESSION['role'] === 'pemilik'): ?>
-          <a
-            class="nav-link menu-pemilik d-flex justify-content-between align-items-center"
-            href="rekap.php"
-          >
-            <div>
-              <i class="fa-solid fa-chart-pie"></i><span>Rekap Penjualan</span>
-            </div>
-            <span class="badge bg-primary ms-2" style="font-size: 0.65em"
-              >Pemilik</span
+            <?php if ($_SESSION['role'] === 'pemilik'): ?>
+            <a
+                class="nav-link menu-pemilik d-flex justify-content-between align-items-center"
+                href="rekap.php"
             >
-          </a>
-          <?php endif; ?>
+                <div><i class="fa-solid fa-chart-pie"></i><span>Rekap Penjualan</span></div>
+                <span class="badge bg-primary ms-2" style="font-size: 0.65em">Pemilik</span>
+            </a>
+            <?php endif; ?>
         </nav>
-      </aside>
+    </aside>
 
-      <main class="main-content">
+    <main class="main-content">
         <section id="ringkasan">
-          <h1 class="page-title">Dashboard</h1>
-          <p class="breadcrumb-text">Menu &gt; Dashboard</p>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="breadcrumb-text">Menu &gt; Dashboard</p>
         </section>
 
         <section class="summary-row">
-          <div class="summary-card sales-card">
-            <div>
-              <p class="summary-label">Omzet hari ini</p>
-              <h2 class="summary-value" id="totalOmzet">
-                Rp. <?= number_format($omzet_hari_ini, 0, ',', '.'); ?>
-              </h2>
+            <div class="summary-card sales-card">
+                <div>
+                    <p class="summary-label">Omzet hari ini</p>
+                    <h2 class="summary-value" id="totalOmzet">
+                        Rp. <?= number_format($omzet_hari_ini, 0, ',', '.'); ?>
+                    </h2>
+                </div>
+
+                <i class="fa-solid fa-box summary-icon"></i>
             </div>
 
-            <i class="fa-solid fa-box summary-icon"></i>
-          </div>
+            <div class="summary-card transaction-card">
+                <div>
+                    <p class="summary-label">Jumlah Transaksi</p>
+                    <h2 class="summary-value" id="totalTransaksi">
+                        <?= $jumlah_transaksi; ?> Transaksi
+                    </h2>
+                </div>
 
-          <div class="summary-card transaction-card">
-            <div>
-              <p class="summary-label">Jumlah Transaksi</p>
-              <h2 class="summary-value" id="totalTransaksi">
-                <?= $jumlah_transaksi; ?> Transaksi
-              </h2>
+                <i class="fa-solid fa-cart-shopping summary-icon"></i>
             </div>
-
-            <i class="fa-solid fa-cart-shopping summary-icon"></i>
-          </div>
         </section>
 
         <section class="product-card" id="produk">
-          <div class="product-header">
-            <i class="fa-solid fa-triangle-exclamation"></i> Stok rendah
-          </div>
-
-          <hr class="white-line" />
-
-          <div class="product-body">
-            <div class="table-responsive px-2">
-              <table class="table table-bordered custom-table align-middle">
-                <thead>
-                  <tr>
-                    <th>No</th>
-                    <th>Kode produk</th>
-                    <th>Nama produk</th>
-                    <th>Sisa stok</th>
-                  </tr>
-                </thead>
-                <tbody id="productTable">
-                  <?php if ($q_stok_rendah && mysqli_num_rows($q_stok_rendah) > 0): ?>
-                    <?php
-                    $no = 1;
-                    while ($row = mysqli_fetch_assoc($q_stok_rendah)):
-                    ?>
-                      <tr>
-                        <td><?= $no++; ?></td>
-                        <td><?= htmlspecialchars($row['kode_produk']); ?></td>
-                        <td><?= htmlspecialchars($row['nama_produk']); ?></td>
-                        <td class="fw-bold text-danger"><?= (int) $row['stok']; ?></td>
-                      </tr>
-                    <?php endwhile; ?>
-                  <?php else: ?>
-                    <tr>
-                      <td colspan="4" class="text-center text-muted py-3">
-                        Semua stok produk aman (lebih dari 5).
-                      </td>
-                    </tr>
-                  <?php endif; ?>
-                </tbody>
-              </table>
+            <div class="product-header">
+                <i class="fa-solid fa-triangle-exclamation"></i> Stok rendah
             </div>
-          </div>
+
+            <hr class="white-line" />
+
+            <div class="product-body">
+                <div class="px-2 mb-3">
+                    <input
+                        type="search"
+                        id="stokSearchInput"
+                        class="form-control"
+                        placeholder="Cari kode produk atau nama produk..."
+                    />
+                </div>
+
+                <div class="table-responsive px-2">
+                    <table class="table table-bordered custom-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Kode produk</th>
+                                <th>Nama produk</th>
+                                <th>Sisa stok</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productTable">
+                            <?php if ($q_stok_rendah && mysqli_num_rows($q_stok_rendah) > 0): ?>
+                                <?php
+                                $no = 1;
+                                while ($row = mysqli_fetch_assoc($q_stok_rendah)):
+                                ?>
+                                    <tr class="stok-row">
+                                        <td><?= $no++; ?></td>
+                                        <td><?= htmlspecialchars($row['kode_produk']); ?></td>
+                                        <td><?= htmlspecialchars($row['nama_produk']); ?></td>
+                                        <td class="fw-bold text-danger"><?= (int) $row['stok']; ?></td>
+                                    </tr>
+                                <?php endwhile; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">
+                                        Semua stok produk aman (lebih dari 5).
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </section>
-      </main>
-    </div>
-</nav>
+    </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const stokSearchInput = document.getElementById('stokSearchInput');
+    const stokRows = document.querySelectorAll('#productTable tr.stok-row');
+
+    if (stokSearchInput) {
+        stokSearchInput.addEventListener('input', function () {
+            const keyword = this.value.toLowerCase();
+            stokRows.forEach(row => {
+                const kode = row.cells[1].textContent.toLowerCase();
+                const nama = row.cells[2].textContent.toLowerCase();
+                row.style.display = (kode.includes(keyword) || nama.includes(keyword)) ? '' : 'none';
+            });
+        });
+    }
+</script>
 
 </body>
 </html>
