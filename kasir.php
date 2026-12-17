@@ -24,7 +24,7 @@ function pesanKasir($tipe, $pesan) {
 // Batal transaksi
 if (isset($_POST['batal'])) {
     $_SESSION['keranjang'] = [];
-    pesanKasir('info', 'Uang tidak mencukupi.');
+    pesanKasir('info', 'Pembayaran tidak mencukupi.');
 }
 
 // Tambah produk
