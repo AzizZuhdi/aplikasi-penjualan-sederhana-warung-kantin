@@ -146,20 +146,26 @@ if ($resultGrafik) {
             <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
           </a>
 
+          <?php if ($_SESSION['role'] === 'admin'): ?>
           <a class="nav-link d-flex justify-content-between align-items-center" href="kategori.php">
             <div><i class="fa-solid fa-tags"></i><span>Kategori</span></div>
             <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
           </a>
+          <?php endif; ?>
 
+          <?php if ($_SESSION['role'] === 'admin'): ?>
           <a class="nav-link d-flex justify-content-between align-items-center" href="produk.php">
             <div><i class="fa-solid fa-layer-group"></i><span>Produk</span></div>
             <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
           </a>
+          <?php endif; ?>
 
+          <?php if ($_SESSION['role'] === 'admin'): ?>
           <a class="nav-link d-flex justify-content-between align-items-center" href="kasir.php">
             <div><i class="fa-solid fa-bag-shopping"></i><span>Kasir/Penjualan</span></div>
             <span class="badge bg-secondary ms-2" style="font-size: 0.65em">Kasir/Admin</span>
           </a>
+          <?php endif; ?>
 
           <a class="nav-link d-flex justify-content-between align-items-center" href="riwayat.php">
             <div><i class="fa-regular fa-clock"></i><span>Riwayat</span></div>
